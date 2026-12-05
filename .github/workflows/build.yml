@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
+  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +37,20 @@ jobs:
           gh release delete latest --cleanup-tag -y || true
           gh release create latest vigil.apk --title "Vigil app (latest)" \
             --notes "Open on your Android phone, tap vigil.apk, install." --target "${{ github.sha }}"
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and point the Android button at this repo
+        run: |
+          mkdir -p src && unzip -q -o ./*.zip -d src
+          P=$(dirname "$(find src -name settings.gradle.kts | head -1)")
+          sed -i 's#fayiso2004-bit/vigil-android/releases#fayiso2004-bit/vigil-android-v2/releases#' "$P/docs/index.html"
+          grep -c "vigil-android-v2/releases" "$P/docs/index.html"
+          echo "SITE=$P/docs" >> "$GITHUB_ENV"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE }}
+      - uses: actions/deploy-pages@v4
